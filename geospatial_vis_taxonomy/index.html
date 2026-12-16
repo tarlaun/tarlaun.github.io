@@ -15,14 +15,14 @@
           SIGMOD 2027 Survey Tutorial Companion &middot;
           <a href="https://tarlaun.github.io/" target="_blank" rel="noopener">Tarlan Bahadori</a> &amp;
           <a href="https://www.cs.ucr.edu/~eldawy/" target="_blank" rel="noopener">Ahmed Eldawy</a>
-          (UC Riverside) &middot; Click any system to view authentic figures from the authors&rsquo; papers or official projects, published benchmarks, and direct DOI links.
+          (UC Riverside) &middot; Click any branch in the proportional tree to highlight or isolate its subtree, or click any system to inspect authentic author figures, benchmarks, and DOI links.
         </p>
       </div>
       <div class="header-stats">
-        <div class="stat-chip"><strong>40</strong><span>Execution Systems</span></div>
-        <div class="stat-chip"><strong>11</strong><span>Declarative / HCI / AI</span></div>
-        <div class="stat-chip"><strong>48</strong><span>Author Figures</span></div>
-        <div class="stat-chip"><strong>4</strong><span>Communities (DB&middot;VIS&middot;GIS&middot;HCI)</span></div>
+        <div class="stat-chip"><strong>42</strong><span>Execution Systems</span></div>
+        <div class="stat-chip"><strong>2</strong><span>Joint Raster+Vector</span></div>
+        <div class="stat-chip"><strong>12</strong><span>Declarative / AI / HCI</span></div>
+        <div class="stat-chip"><strong>52</strong><span>Author Figures</span></div>
       </div>
     </div>
   </header>
@@ -30,7 +30,7 @@
   <nav class="toolbar" aria-label="Taxonomy filters and view switch">
     <div class="toolbar-inner">
       <div class="view-tabs" role="tablist">
-        <button class="view-tab active" data-view="tree" role="tab" aria-selected="true">Taxonomy Tree</button>
+        <button class="view-tab active" data-view="tree" role="tab" aria-selected="true">Proportional Tree</button>
         <button class="view-tab" data-view="radial" role="tab" aria-selected="false">Sunburst Phylogenetic</button>
         <button class="view-tab" data-view="table" role="tab" aria-selected="false">Benchmark Table</button>
       </div>
@@ -40,9 +40,10 @@
       <select id="filterInput" class="filter-select" aria-label="Filter by Input Modality">
         <option value="">All Inputs</option>
         <option value="Vector">Vector (24)</option>
-        <option value="Raster">Raster (8)</option>
-        <option value="3D">3D (8)</option>
-        <option value="Declarative">Declarative / HCI / AI (11)</option>
+        <option value="Raster">Raster (9)</option>
+        <option value="3D">3D (9)</option>
+        <option value="Raster+Vector">Joint Raster+Vector (2)</option>
+        <option value="Declarative">Declarative / HCI / AI (12)</option>
       </select>
 
       <select id="filterEngine" class="filter-select" aria-label="Filter by Execution Engine">
@@ -61,31 +62,40 @@
 
       <select id="filterInterface" class="filter-select" aria-label="Filter by Exploration Interface">
         <option value="">All Interfaces</option>
-        <option value="Pre-rendered tiles">Pre-rendered tiles</option>
+        <option value="Pan / zoom">Pan / zoom</option>
         <option value="Styling">Styling</option>
         <option value="Filter / query">Filter / query</option>
+        <option value="Operator">Operator Primitive</option>
       </select>
 
-      <button id="btnReset" class="btn-reset" type="button">Reset</button>
-      <span id="matchCount" class="match-count">51 entries</span>
+      <button id="btnReset" class="btn-reset" type="button">Full Tree</button>
+      <span id="matchCount" class="match-count">56 entries</span>
     </div>
   </nav>
 
   <main class="workspace">
-    <section class="explorer-pane" aria-label="Taxonomy explorer">
-      <div class="col-legend">
-        <span class="legend-item"><span class="legend-swatch" style="background:var(--eng-d)"></span>Execution Engine</span>
-        <span class="legend-item"><span class="legend-swatch" style="background:var(--pay-d)"></span>Served Payload</span>
-        <span class="legend-item"><span class="legend-swatch" style="background:var(--idx-d)"></span>Index</span>
-        <span class="legend-item"><span class="legend-swatch" style="background:var(--if-d)"></span>Exploration Interface</span>
-        <span class="legend-item"><span class="legend-swatch" style="background:var(--rnd-d)"></span>Rendering</span>
-        <span style="margin-left:auto;display:inline-flex;gap:8px;">
-          <span class="legend-item"><span class="comm-dot comm-DB"></span>DB</span>
-          <span class="legend-item"><span class="comm-dot comm-VIS"></span>VIS</span>
-          <span class="legend-item"><span class="comm-dot comm-GIS"></span>GIS</span>
-          <span class="legend-item"><span class="comm-dot comm-HCI"></span>HCI</span>
-        </span>
+    <section class="explorer-pane" aria-label="Interactive proportional taxonomy explorer">
+      <div class="explorer-top-bar">
+        <div class="col-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--eng-d)"></span>Execution Engine</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--pay-d)"></span>Served Payload</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--idx-d)"></span>Index</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--if-d)"></span>Exploration Interface</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--rnd-d)"></span>Rendering</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--op-fill);border-color:var(--op-rule)"></span>Operator Primitive</span>
+          <span class="comm-legend-group">
+            <span class="legend-item"><span class="comm-dot comm-DB"></span>DB</span>
+            <span class="legend-item"><span class="comm-dot comm-VIS"></span>VIS</span>
+            <span class="legend-item"><span class="comm-dot comm-GIS"></span>GIS</span>
+            <span class="legend-item"><span class="comm-dot comm-HCI"></span>HCI</span>
+          </span>
+        </div>
+
+        <div id="subtreeBar" class="subtree-bar">
+          <!-- Populated dynamically by app.js -->
+        </div>
       </div>
+
       <div id="explorerContainer"></div>
     </section>
 
