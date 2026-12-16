@@ -7,8 +7,8 @@
     view: "tree",
     selectedId: "hifive",
     pinned: [],
-    // Subtree selection (from clicking any branch box or strip header)
-    subtree: null, // { key, labelParts, match: { part?, eng?, pay?, idx?, iface?, rnd?, isOp? } }
+    // Subtree selection (from clicking any branch box or Part 5 strip)
+    subtree: null, // { key, labelParts, match: { part?, eng?, pay?, idx?, iface?, rnd? } }
     treeMode: "highlight", // "highlight" (full tree + dim others) | "isolate" (only matching subtree)
     // Toolbar filters
     search: "",
@@ -31,9 +31,42 @@
     sy:  [59.2, 100.0]
   };
 
+  // Canonical ordering within each modality (mirrors build_reduced_tree.py 1-to-1)
+  const TREE_ORDER = {
+    Vector: [
+      "hadoopviz", "geosparkviz", "aidstar", "hivision",
+      "hifive", "mapthinning", "tabula", "kyrixs",
+      "cloudberry", "raptorjoin",
+      "nanocubes", "hashedcubes", "neurosketch",
+      "falcon", "rawvis", "viper", "mosaic",
+      "libkdv", "taxivis", "rainbow", "starlet", "geoserver",
+      "mapd", "immens", "rasterjoin", "maplibre"
+    ],
+    Raster: [
+      "forecache", "raptorjoin", "shahed", "gee", "nasagibs",
+      "viper", "titiler", "rasdaman",
+      "openlayers", "xarrayspatial", "zhang2014"
+    ],
+    "3D": [
+      "paraview", "tiledb", "sliderule",
+      "lidarserv", "entwine",
+      "shadowaccrual", "utk", "potree", "cesiumjs"
+    ]
+  };
+
+  const BY_ID = new Map(SYSTEMS.map(s => [s.id, s]));
+
+  function systemInputs(s) {
+    return s.alsoInputs ? [s.input, ...s.alsoInputs] : [s.input];
+  }
+
+  function inputLabel(s) {
+    return systemInputs(s).join(" + ");
+  }
+
   // Deep link via URL hash (e.g. #starlet, #viper, #sliderule)
   const initHash = window.location.hash.replace("#", "").trim().toLowerCase();
-  if (initHash && SYSTEMS.some(s => s.id === initHash)) {
+  if (initHash && BY_ID.has(initHash)) {
     state.selectedId = initHash;
   }
 
@@ -80,7 +113,6 @@
     if (iface === "Pan / zoom") return "if-Pan";
     if (iface === "Styling") return "if-Styling";
     if (iface.startsWith("Filter")) return "if-Filter";
-    if (iface === "Operator") return "op-pill";
     return "part5";
   }
 
@@ -92,13 +124,6 @@
         <span class="pill part5">${escHtml(s.iface)}</span>
       `;
     }
-    if (s.isOperator) {
-      return `
-        <span class="pill eng-${s.engine}" title="Execution Engine">${escHtml(s.engine)}</span>
-        <span class="pill pay-${s.payload}" title="Served Payload">${escHtml(s.payload)}</span>
-        <span class="pill op-pill" title="Non-interactive operator primitive">Operator: ${escHtml(s.opDesc)}</span>
-      `;
-    }
     return `
       <span class="pill eng-${s.engine}" title="Execution Engine">${escHtml(s.engine)}</span>
       <span class="pill pay-${s.payload}" title="Served Payload">${escHtml(s.payload)}</span>
@@ -108,16 +133,21 @@
     `;
   }
 
-  function matchesSubtree(s, sub) {
+  function matchesSubtree(s, sub, placementMod) {
     if (!sub) return true;
     const m = sub.match;
-    if (m.part && s.input !== m.part) return false;
+    if (m.part) {
+      if (placementMod) {
+        if (placementMod !== m.part) return false;
+      } else if (!systemInputs(s).includes(m.part)) {
+        return false;
+      }
+    }
     if (m.eng && s.engine !== m.eng) return false;
     if (m.pay && s.payload !== m.pay) return false;
     if (m.idx && s.index !== m.idx) return false;
     if (m.iface && s.iface !== m.iface) return false;
     if (m.rnd && s.render !== m.rnd) return false;
-    if (m.isOp !== undefined && Boolean(s.isOperator) !== m.isOp) return false;
     return true;
   }
 
@@ -132,22 +162,28 @@
     );
   }
 
-  function matchesSystem(s) {
-    if (!matchesSubtree(s, state.subtree)) return false;
-    if (state.fInput && s.input !== state.fInput) return false;
+  function matchesSystem(s, placementMod) {
+    if (!matchesSubtree(s, state.subtree, placementMod)) return false;
+    if (state.fInput) {
+      if (placementMod) {
+        if (placementMod !== state.fInput) return false;
+      } else if (!systemInputs(s).includes(state.fInput)) {
+        return false;
+      }
+    }
     if (state.fEngine && s.engine !== state.fEngine) return false;
     if (state.fPayload && s.payload !== state.fPayload) return false;
     if (state.fIface && s.iface !== state.fIface) return false;
     const q = state.search.trim().toLowerCase();
     if (q) {
-      const hay = `${s.name} ${s.venue} ${s.year} ${s.comm} ${s.input} ${s.engine} ${s.payload} ${s.index} ${s.iface} ${s.opDesc || ""} ${s.mechanism} ${s.summary} ${s.dataset} ${s.doi || ""}`.toLowerCase();
+      const hay = `${s.name} ${s.venue} ${s.year} ${s.comm} ${inputLabel(s)} ${s.engine} ${s.payload} ${s.index} ${s.iface} ${s.mechanism} ${s.summary} ${s.dataset} ${s.doi || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   }
 
   function getFiltered() {
-    return SYSTEMS.filter(matchesSystem);
+    return SYSTEMS.filter(s => matchesSystem(s, null));
   }
 
   function toggleSubtree(key, labelParts, matchObj) {
@@ -155,9 +191,9 @@
       state.subtree = null;
     } else {
       state.subtree = { key, labelParts, match: matchObj };
-      // Auto-select the first system inside this subtree if the current one isn't in it
-      const firstMatch = SYSTEMS.find(s => matchesSubtree(s, state.subtree));
-      if (firstMatch && !matchesSubtree(SYSTEMS.find(x => x.id === state.selectedId) || firstMatch, state.subtree)) {
+      const firstMatch = SYSTEMS.find(s => matchesSubtree(s, state.subtree, null));
+      const curSys = BY_ID.get(state.selectedId);
+      if (firstMatch && (!curSys || !matchesSubtree(curSys, state.subtree, null))) {
         state.selectedId = firstMatch.id;
         history.replaceState(null, "", "#" + firstMatch.id);
         renderDetail();
@@ -170,7 +206,6 @@
     state.selectedId = id;
     history.replaceState(null, "", "#" + id);
     renderDetail();
-    // Update active chip & selected-path highlight cleanly
     if (state.view === "tree") {
       updateTreeSelectedHighlight();
     } else {
@@ -201,10 +236,8 @@
     drawerEl.classList.add("open");
     document.body.classList.add("drawer-open");
     compareCardsEl.innerHTML = state.pinned.map(id => {
-      const s = SYSTEMS.find(x => x.id === id);
-      const pathStr = s.isOperator
-        ? `${s.input} → ${s.engine} → ${s.payload} → [Operator: ${s.opDesc}]`
-        : `${s.input} → ${s.engine} → ${s.payload} → ${s.index} → ${s.iface} → ${s.render}`;
+      const s = BY_ID.get(id);
+      const pathStr = `${inputLabel(s)} → ${s.engine} → ${s.payload} → ${s.index} → ${s.iface} → ${s.render}`;
       return `
         <div class="compare-card">
           <h4><span>${escHtml(s.name)} (${s.year})</span><button type="button" data-unpin="${s.id}" title="Remove">&times;</button></h4>
@@ -230,7 +263,7 @@
       const badges = state.subtree.labelParts
         .map(p => `<span class="crumb-badge">${escHtml(p)}</span>`)
         .join(`<span class="crumb-sep">&rsaquo;</span>`);
-      crumbHtml = `<strong>Subtree:</strong> ${badges} <span class="crumb-count">(${filteredList.length} ${filteredList.length === 1 ? "entry" : "entries"})</span>`;
+      crumbHtml = `<strong>Subtree:</strong> ${badges} <span class="crumb-count">(${filteredList.length} ${filteredList.length === 1 ? "system" : "systems"})</span>`;
     } else if (active) {
       const parts = [];
       if (state.fInput) parts.push(`Input: ${state.fInput}`);
@@ -238,9 +271,9 @@
       if (state.fPayload) parts.push(`Payload: ${state.fPayload}`);
       if (state.fIface) parts.push(`Interface: ${state.fIface}`);
       if (state.search.trim()) parts.push(`"${state.search.trim()}"`);
-      crumbHtml = `<strong>Filtered:</strong> ${parts.map(p => `<span class="crumb-badge">${escHtml(p)}</span>`).join(" ")} <span class="crumb-count">(${filteredList.length} ${filteredList.length === 1 ? "entry" : "entries"})</span>`;
+      crumbHtml = `<strong>Filtered:</strong> ${parts.map(p => `<span class="crumb-badge">${escHtml(p)}</span>`).join(" ")} <span class="crumb-count">(${filteredList.length} ${filteredList.length === 1 ? "system" : "systems"})</span>`;
     } else {
-      crumbHtml = `<span class="hint-txt"><strong>Entire Tree (${SYSTEMS.length} entries):</strong> Click any colored branch box below to highlight or isolate its subtree; click any system chip to inspect its figure &amp; paper.</span>`;
+      crumbHtml = `<span class="hint-txt"><strong>Entire Tree (${SYSTEMS.length} unique entries):</strong> Click any colored branch box below to highlight or isolate its subtree; click any system chip to inspect its figure &amp; paper.</span>`;
     }
 
     const modeControls = state.view === "tree"
@@ -268,14 +301,12 @@
       };
     });
     const clr = subtreeBarEl.querySelector("#btnClearSubtree");
-    if (clr) {
-      clr.onclick = resetAll;
-    }
+    if (clr) clr.onclick = resetAll;
   }
 
   // ---- Render Right Detail, Authentic Figure & DOI Pane ----
   function renderDetail() {
-    const s = SYSTEMS.find(x => x.id === state.selectedId) || SYSTEMS[0];
+    const s = BY_ID.get(state.selectedId) || SYSTEMS[0];
     const isPinned = state.pinned.includes(s.id);
 
     const primaryBtnText = s.doi
@@ -317,7 +348,7 @@
           <h2>${escHtml(s.name)}</h2>
           <div class="detail-meta">
             <span class="comm-dot comm-${s.comm}"></span>
-            <strong>${escHtml(s.comm)}</strong> &middot; ${escHtml(s.venue)} (${s.year}) &middot; Input: <strong>${escHtml(s.input)}</strong>
+            <strong>${escHtml(s.comm)}</strong> &middot; ${escHtml(s.venue)} (${s.year}) &middot; Input: <strong>${escHtml(inputLabel(s))}</strong>
           </div>
         </div>
         <button type="button" id="btnPin" class="btn-compare ${isPinned ? "pinned" : ""}">
@@ -366,23 +397,21 @@
   // =========================================================================
   // VIEW 1: INTERACTIVE PROPORTIONAL-SPAN BRANCHING TREE (mirrors SIGMOD Fig 1)
   // =========================================================================
-  function groupIdenticalPaths(rows) {
+  function groupIdenticalPaths(rows, mod) {
     const groups = [];
     for (const s of rows) {
-      const sig = `${s.input}|${s.engine}|${s.payload}|${s.isOperator ? "OP:" + s.opDesc : s.index + "|" + s.iface + "|" + s.render}`;
+      const sig = `${mod}|${s.engine}|${s.payload}|${s.index}|${s.iface}|${s.render}`;
       if (groups.length && groups[groups.length - 1].sig === sig) {
         groups[groups.length - 1].items.push(s);
       } else {
         groups.push({
           sig,
-          part: s.input,
+          part: mod,
           eng: s.engine,
           pay: s.payload,
           idx: s.index,
           iface: s.iface,
           rnd: s.render,
-          isOp: Boolean(s.isOperator),
-          opDesc: s.opDesc || null,
           items: [s]
         });
       }
@@ -408,7 +437,6 @@
   }
 
   function estimateGroupHeight(items) {
-    // 2 rows if 3+ systems or long combined text, else crisp single row
     const totalChars = items.reduce((acc, s) => acc + s.name.length + 5, 0);
     if (items.length >= 3 || totalChars > 46) return 56;
     return 33;
@@ -416,24 +444,17 @@
 
   function renderProportionalTreeView(filteredList) {
     const activeQuery = hasActiveFilterOrSubtree();
-    const matchedIds = new Set(filteredList.map(s => s.id));
     const isolate = activeQuery && state.treeMode === "isolate";
 
-    // Execution systems (Vector, Raster, 3D)
-    const execPool = SYSTEMS.filter(s => s.input === "Vector" || s.input === "Raster" || s.input === "3D");
-    const execToRender = isolate ? execPool.filter(s => matchedIds.has(s.id)) : execPool;
-
-    const jointPool = SYSTEMS.filter(s => s.input === "Raster+Vector");
-    const jointToRender = isolate ? jointPool.filter(s => matchedIds.has(s.id)) : jointPool;
-
     const declPool = SYSTEMS.filter(s => s.input === "Declarative");
-    const declToRender = isolate ? declPool.filter(s => matchedIds.has(s.id)) : declPool;
+    const declToRender = isolate ? declPool.filter(s => matchesSystem(s, "Declarative")) : declPool;
 
     const modalities = ["Vector", "Raster", "3D"];
     const sections = [];
     for (const mod of modalities) {
-      const rows = execToRender.filter(s => s.input === mod);
-      if (rows.length) sections.push({ mod, groups: groupIdenticalPaths(rows) });
+      const canonicalRows = TREE_ORDER[mod].map(id => BY_ID.get(id)).filter(Boolean);
+      const rows = isolate ? canonicalRows.filter(s => matchesSystem(s, mod)) : canonicalRows;
+      if (rows.length) sections.push({ mod, groups: groupIdenticalPaths(rows, mod) });
     }
 
     const boxes = [];
@@ -463,10 +484,9 @@
       svgPaths.push(`<path class="${cls}" data-ancestors="${escHtml(pathKeys.join(" "))}" d="${d}" vector-effect="non-scaling-stroke"/>`);
     };
 
-    const selectedSys = SYSTEMS.find(s => s.id === state.selectedId);
+    const selectedSys = BY_ID.get(state.selectedId);
 
-    // Helper: check if a list of leaf groups contains any matched item
-    const groupHasMatch = (grps) => grps.some(g => g.items.some(s => matchedIds.has(s.id)));
+    const groupHasMatch = (grps, mod) => grps.some(g => g.items.some(s => matchesSystem(s, mod)));
     const groupHasSelected = (grps) => Boolean(selectedSys && grps.some(g => g.items.some(s => s.id === selectedSys.id)));
 
     for (let sIdx = 0; sIdx < sections.length; sIdx++) {
@@ -489,8 +509,8 @@
       const ybP = groups[groups.length - 1].yb - padInset;
       const ymP = 0.5 * (ytP + ybP);
       const kPart = `P:${mod}`;
-      const partLit = activeQuery && groupHasMatch(groups);
-      const partDim = activeQuery && !groupHasMatch(groups);
+      const partLit = activeQuery && groupHasMatch(groups, mod);
+      const partDim = activeQuery && !groupHasMatch(groups, mod);
 
       boxes.push({
         col: COLS.in, yt: ytP, yb: ybP,
@@ -513,8 +533,8 @@
         engMids.push(ymE);
 
         const kEng = `${kPart}|E:${engVal}`;
-        const eLit = activeQuery && groupHasMatch(subE);
-        const eDim = activeQuery && !groupHasMatch(subE);
+        const eLit = activeQuery && groupHasMatch(subE, mod);
+        const eDim = activeQuery && !groupHasMatch(subE, mod);
         const showCntE = (ybE - ytE) >= 48;
 
         boxes.push({
@@ -539,8 +559,8 @@
           payMids.push(ymPa);
 
           const kPay = `${kEng}|A:${payVal}`;
-          const paLit = activeQuery && groupHasMatch(subPa);
-          const paDim = activeQuery && !groupHasMatch(subPa);
+          const paLit = activeQuery && groupHasMatch(subPa, mod);
+          const paDim = activeQuery && !groupHasMatch(subPa, mod);
           const showCntPa = (ybPa - ytPa) >= 48;
 
           boxes.push({
@@ -553,9 +573,9 @@
             match: { part: mod, eng: engVal, pay: payVal }
           });
 
-          const idxRuns = getRuns(subPa, g => (g.isOp ? `OP:${g.opDesc}` : `SYS:${g.idx}`));
+          const idxRuns = getRuns(subPa, g => g.idx);
           const idxMids = [];
-          for (const [is_, ie_, idxTag] of idxRuns) {
+          for (const [is_, ie_, idxVal] of idxRuns) {
             const gis = gs + is_, gie = gs + ie_;
             const subIx = groups.slice(gis, gie + 1);
             const ytIx = groups[gis].yt + padInset;
@@ -563,101 +583,79 @@
             const ymIx = 0.5 * (ytIx + ybIx);
             idxMids.push(ymIx);
 
-            const ixLit = activeQuery && groupHasMatch(subIx);
-            const ixDim = activeQuery && !groupHasMatch(subIx);
+            const kIdx = `${kPay}|I:${idxVal}`;
+            const ixLit = activeQuery && groupHasMatch(subIx, mod);
+            const ixDim = activeQuery && !groupHasMatch(subIx, mod);
 
-            if (idxTag.startsWith("OP:")) {
-              const desc = idxTag.slice(3);
-              const kOp = `${kPay}|OP`;
+            boxes.push({
+              col: COLS.ix, yt: ytIx, yb: ybIx,
+              cls: `idx-${idxVal}${ixDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kIdx ? " is-branch-root" : ""}${groupHasSelected(subIx) ? " is-selected-path" : ""}`,
+              html: `<span>${idxVal}</span>`,
+              key: kIdx,
+              ancestors: [kPart, kEng, kPay, kIdx],
+              labelParts: [mod, engVal, payVal, `Index: ${idxVal}`],
+              match: { part: mod, eng: engVal, pay: payVal, idx: idxVal }
+            });
+
+            const ifRuns = getRuns(subIx, g => g.iface);
+            const ifMids = [];
+            for (const [fs, fe, ifVal] of ifRuns) {
+              const gfs = gis + fs, gfe = gis + fe;
+              const subIf = groups.slice(gfs, gfe + 1);
+              const ytIf = groups[gfs].yt + padInset;
+              const ybIf = groups[gfe].yb - padInset;
+              const ymIf = 0.5 * (ytIf + ybIf);
+              ifMids.push(ymIf);
+
+              const kIf = `${kIdx}|F:${ifVal}`;
+              const ifLit = activeQuery && groupHasMatch(subIf, mod);
+              const ifDim = activeQuery && !groupHasMatch(subIf, mod);
+
               boxes.push({
-                col: [COLS.ix[0], COLS.rn[1]], yt: ytIx, yb: ybIx,
-                cls: `op-bar${ixDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kOp ? " is-branch-root" : ""}${groupHasSelected(subIx) ? " is-selected-path" : ""}`,
-                html: `<span>${escHtml(desc)}</span>`,
-                key: kOp,
-                ancestors: [kPart, kEng, kPay, kOp],
-                labelParts: [mod, engVal, payVal, "Operator"],
-                match: { part: mod, eng: engVal, pay: payVal, isOp: true }
-              });
-              const leafMids = [];
-              for (let gi = gis; gi <= gie; gi++) {
-                const g = groups[gi];
-                leafMids.push(g.ym);
-                leaves.push({ g, ancestors: [kPart, kEng, kPay, kOp] });
-              }
-              addConn(COLS.rn[1], ymIx, COLS.sy[0], leafMids, [kPart, kEng, kPay, kOp], ixLit, ixDim);
-            } else {
-              const idxVal = idxTag.slice(4);
-              const kIdx = `${kPay}|I:${idxVal}`;
-              boxes.push({
-                col: COLS.ix, yt: ytIx, yb: ybIx,
-                cls: `idx-${idxVal}${ixDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kIdx ? " is-branch-root" : ""}${groupHasSelected(subIx) ? " is-selected-path" : ""}`,
-                html: `<span>${idxVal}</span>`,
-                key: kIdx,
-                ancestors: [kPart, kEng, kPay, kIdx],
-                labelParts: [mod, engVal, payVal, `Index: ${idxVal}`],
-                match: { part: mod, eng: engVal, pay: payVal, idx: idxVal }
+                col: COLS.if_, yt: ytIf, yb: ybIf,
+                cls: `${ifaceClass(ifVal)}${ifDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kIf ? " is-branch-root" : ""}${groupHasSelected(subIf) ? " is-selected-path" : ""}`,
+                html: `<span>${escHtml(ifVal)}</span>`,
+                key: kIf,
+                ancestors: [kPart, kEng, kPay, kIdx, kIf],
+                labelParts: [mod, engVal, payVal, idxVal, ifVal],
+                match: { part: mod, eng: engVal, pay: payVal, idx: idxVal, iface: ifVal }
               });
 
-              const ifRuns = getRuns(subIx, g => g.iface);
-              const ifMids = [];
-              for (const [fs, fe, ifVal] of ifRuns) {
-                const gfs = gis + fs, gfe = gis + fe;
-                const subIf = groups.slice(gfs, gfe + 1);
-                const ytIf = groups[gfs].yt + padInset;
-                const ybIf = groups[gfe].yb - padInset;
-                const ymIf = 0.5 * (ytIf + ybIf);
-                ifMids.push(ymIf);
+              const rnRuns = getRuns(subIf, g => g.rnd);
+              const rnMids = [];
+              for (const [rs, re_, rnVal] of rnRuns) {
+                const grs = gfs + rs, gre = gfs + re_;
+                const subRn = groups.slice(grs, gre + 1);
+                const ytRn = groups[grs].yt + padInset;
+                const ybRn = groups[gre].yb - padInset;
+                const ymRn = 0.5 * (ytRn + ybRn);
+                rnMids.push(ymRn);
 
-                const kIf = `${kIdx}|F:${ifVal}`;
-                const ifLit = activeQuery && groupHasMatch(subIf);
-                const ifDim = activeQuery && !groupHasMatch(subIf);
+                const kRn = `${kIf}|R:${rnVal}`;
+                const rnLit = activeQuery && groupHasMatch(subRn, mod);
+                const rnDim = activeQuery && !groupHasMatch(subRn, mod);
 
                 boxes.push({
-                  col: COLS.if_, yt: ytIf, yb: ybIf,
-                  cls: `${ifaceClass(ifVal)}${ifDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kIf ? " is-branch-root" : ""}${groupHasSelected(subIf) ? " is-selected-path" : ""}`,
-                  html: `<span>${escHtml(ifVal)}</span>`,
-                  key: kIf,
-                  ancestors: [kPart, kEng, kPay, kIdx, kIf],
-                  labelParts: [mod, engVal, payVal, idxVal, ifVal],
-                  match: { part: mod, eng: engVal, pay: payVal, idx: idxVal, iface: ifVal }
+                  col: COLS.rn, yt: ytRn, yb: ybRn,
+                  cls: `rnd-${rnVal}${rnDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kRn ? " is-branch-root" : ""}${groupHasSelected(subRn) ? " is-selected-path" : ""}`,
+                  html: `<span>${rnVal}</span>`,
+                  key: kRn,
+                  ancestors: [kPart, kEng, kPay, kIdx, kIf, kRn],
+                  labelParts: [mod, engVal, payVal, idxVal, ifVal, rnVal],
+                  match: { part: mod, eng: engVal, pay: payVal, idx: idxVal, iface: ifVal, rnd: rnVal }
                 });
 
-                const rnRuns = getRuns(subIf, g => g.rnd);
-                const rnMids = [];
-                for (const [rs, re_, rnVal] of rnRuns) {
-                  const grs = gfs + rs, gre = gfs + re_;
-                  const subRn = groups.slice(grs, gre + 1);
-                  const ytRn = groups[grs].yt + padInset;
-                  const ybRn = groups[gre].yb - padInset;
-                  const ymRn = 0.5 * (ytRn + ybRn);
-                  rnMids.push(ymRn);
-
-                  const kRn = `${kIf}|R:${rnVal}`;
-                  const rnLit = activeQuery && groupHasMatch(subRn);
-                  const rnDim = activeQuery && !groupHasMatch(subRn);
-
-                  boxes.push({
-                    col: COLS.rn, yt: ytRn, yb: ybRn,
-                    cls: `rnd-${rnVal}${rnDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kRn ? " is-branch-root" : ""}${groupHasSelected(subRn) ? " is-selected-path" : ""}`,
-                    html: `<span>${rnVal}</span>`,
-                    key: kRn,
-                    ancestors: [kPart, kEng, kPay, kIdx, kIf, kRn],
-                    labelParts: [mod, engVal, payVal, idxVal, ifVal, rnVal],
-                    match: { part: mod, eng: engVal, pay: payVal, idx: idxVal, iface: ifVal, rnd: rnVal }
-                  });
-
-                  const leafMids = [];
-                  for (let gi = grs; gi <= gre; gi++) {
-                    const g = groups[gi];
-                    leafMids.push(g.ym);
-                    leaves.push({ g, ancestors: [kPart, kEng, kPay, kIdx, kIf, kRn] });
-                  }
-                  addConn(COLS.rn[1], ymRn, COLS.sy[0], leafMids, [kPart, kEng, kPay, kIdx, kIf, kRn], rnLit, rnDim);
+                const leafMids = [];
+                for (let gi = grs; gi <= gre; gi++) {
+                  const g = groups[gi];
+                  leafMids.push(g.ym);
+                  leaves.push({ g, mod, ancestors: [kPart, kEng, kPay, kIdx, kIf, kRn] });
                 }
-                addConn(COLS.if_[1], ymIf, COLS.rn[0], rnMids, [kPart, kEng, kPay, kIdx, kIf], ifLit, ifDim);
+                addConn(COLS.rn[1], ymRn, COLS.sy[0], leafMids, [kPart, kEng, kPay, kIdx, kIf, kRn], rnLit, rnDim);
               }
-              addConn(COLS.ix[1], ymIx, COLS.if_[0], ifMids, [kPart, kEng, kPay, kIdx], ixLit, ixDim);
+              addConn(COLS.if_[1], ymIf, COLS.rn[0], rnMids, [kPart, kEng, kPay, kIdx, kIf], ifLit, ifDim);
             }
+            addConn(COLS.ix[1], ymIx, COLS.if_[0], ifMids, [kPart, kEng, kPay, kIdx], ixLit, ixDim);
           }
           addConn(COLS.pa[1], ymPa, COLS.ix[0], idxMids, [kPart, kEng, kPay], paLit, paDim);
         }
@@ -668,7 +666,6 @@
 
     const totalH = Math.max(y + 4, 0);
 
-    // Header bar positioned with exact COLS percentages so columns align pixel-for-pixel
     const headerCols = [
       [COLS.in,  "Input"],
       [COLS.en,  "Execution<br>Engine"],
@@ -676,7 +673,7 @@
       [COLS.ix,  "Index"],
       [COLS.if_, "Exploration<br>Interface"],
       [COLS.rn,  "Rendering"],
-      [COLS.sy,  "Systems &amp; operators (click any branch or chip)"]
+      [COLS.sy,  "Systems (grouped by identical path)"]
     ];
     const headerHtml = `
       <div class="ptree-header" style="position:relative;height:36px;display:block;padding:0;">
@@ -686,7 +683,6 @@
       </div>
     `;
 
-    // Main proportional tree stage
     const stageHtml = sections.length
       ? `
         <div class="ptree-stage" style="height:${totalH}px">
@@ -705,15 +701,15 @@
               ${b.html}
             </button>
           `).join("")}
-          ${leaves.map(({ g, ancestors }) => {
-            const anyMatch = g.items.some(s => matchedIds.has(s.id));
+          ${leaves.map(({ g, mod, ancestors }) => {
+            const anyMatch = g.items.some(s => matchesSystem(s, mod));
             const rowDim = activeQuery && !anyMatch;
             return `
               <div class="ptree-leaves${rowDim ? " is-dim" : ""}"
                    data-ancestors="${escHtml(ancestors.join(" "))}"
                    style="left:${COLS.sy[0]}%;width:${(COLS.sy[1] - COLS.sy[0]).toFixed(2)}%;top:${g.yt}px;height:${g.h}px;">
                 ${g.items.map(s => {
-                  const chipDim = activeQuery && !matchedIds.has(s.id);
+                  const chipDim = activeQuery && !matchesSystem(s, mod);
                   return `
                     <button type="button" class="sys-chip${s.id === state.selectedId ? " active" : ""}${chipDim ? " is-dim" : ""}" data-sysid="${s.id}">
                       <span class="comm-dot comm-${s.comm}" title="${s.comm}"></span>
@@ -728,9 +724,8 @@
       `
       : "";
 
-    // Bottom strips (Teal operator legend + Joint Raster & Vector + Part 5)
-    const renderChip = (s) => {
-      const chipDim = activeQuery && !matchedIds.has(s.id);
+    const renderDeclChip = (s) => {
+      const chipDim = activeQuery && !matchesSystem(s, "Declarative");
       return `
         <button type="button" class="sys-chip${s.id === state.selectedId ? " active" : ""}${chipDim ? " is-dim" : ""}" data-sysid="${s.id}">
           <span class="comm-dot comm-${s.comm}" title="${s.comm}"></span>
@@ -739,20 +734,7 @@
       `;
     };
 
-    const jointHasMatch = jointPool.some(s => matchedIds.has(s.id));
-    const jointStripHtml = jointToRender.length
-      ? `
-        <div class="ptree-strip joint-strip${activeQuery && !jointHasMatch ? " is-dim" : ""}${state.subtree && state.subtree.key === "P:Raster+Vector" ? " is-branch-root" : ""}">
-          <div class="strip-row">
-            <button type="button" class="strip-heading-btn" data-strip-key="P:Raster+Vector">Joint Raster &amp; Vector inputs (${jointToRender.length}):</button>
-            ${jointToRender.map(renderChip).join("")}
-            <span class="strip-note">(distributed cell–polygon join &amp; progressive zonal statistics)</span>
-          </div>
-        </div>
-      `
-      : "";
-
-    const declHasMatch = declPool.some(s => matchedIds.has(s.id));
+    const declHasMatch = declPool.some(s => matchesSystem(s, "Declarative"));
     const declGrammars = declToRender.filter(s => s.engine === "Grammars");
     const declLlm = declToRender.filter(s => s.engine === "LLM & HCI");
     const part5StripHtml = declToRender.length
@@ -765,29 +747,20 @@
           ${declGrammars.length ? `
             <div class="strip-row">
               <button type="button" class="strip-sublabel" data-strip-key="P:Declarative|E:Grammars">Grammars &amp; libs (${declGrammars.length})</button>
-              ${declGrammars.map(renderChip).join("")}
+              ${declGrammars.map(renderDeclChip).join("")}
             </div>
           ` : ""}
           ${declLlm.length ? `
             <div class="strip-row">
               <button type="button" class="strip-sublabel" data-strip-key="P:Declarative|E:LLM & HCI">LLM &amp; HCI (${declLlm.length})</button>
-              ${declLlm.map(renderChip).join("")}
+              ${declLlm.map(renderDeclChip).join("")}
             </div>
           ` : ""}
         </div>
       `
       : "";
 
-    const legendStripHtml = sections.length
-      ? `
-        <div class="ptree-legend-strip">
-          <span class="op-swatch-pill" aria-hidden="true"></span>
-          <span>Teal bars denote non-interactive operator primitives (not full interactive visualization systems). Click any colored node to focus its subtree.</span>
-        </div>
-      `
-      : "";
-
-    const emptyMsg = (!sections.length && !jointToRender.length && !declToRender.length)
+    const emptyMsg = (!sections.length && !declToRender.length)
       ? `<p style="color:var(--muted);padding:24px;text-align:center">No systems match the current selection. <button type="button" class="btn-clear-sub" id="btnEmptyReset">Show Entire Tree</button></p>`
       : "";
 
@@ -796,19 +769,13 @@
         ${sections.length ? headerHtml : ""}
         ${stageHtml}
         ${emptyMsg}
-        <div class="ptree-strips">
-          ${legendStripHtml}
-          ${jointStripHtml}
-          ${part5StripHtml}
-        </div>
+        ${part5StripHtml ? `<div class="ptree-strips">${part5StripHtml}</div>` : ""}
       </div>
     `;
 
-    // Wire empty reset
     const emptyBtn = explorerEl.querySelector("#btnEmptyReset");
     if (emptyBtn) emptyBtn.onclick = resetAll;
 
-    // Wire branch box clicks & live hover subtree path preview
     explorerEl.querySelectorAll(".ptree-box").forEach(btn => {
       const idx = Number(btn.getAttribute("data-box-idx"));
       const b = boxes[idx];
@@ -817,9 +784,7 @@
       btn.onmouseleave = () => clearHoverBranch();
     });
 
-    // Wire strip headings (Joint Raster+Vector, Part 5, Grammars, LLM & HCI)
     const stripDefs = {
-      "P:Raster+Vector": { labelParts: ["Joint Raster & Vector"], match: { part: "Raster+Vector" } },
       "P:Declarative": { labelParts: ["Part 5: Declarative / AI / HCI"], match: { part: "Declarative" } },
       "P:Declarative|E:Grammars": { labelParts: ["Part 5", "Grammars & libs"], match: { part: "Declarative", eng: "Grammars" } },
       "P:Declarative|E:LLM & HCI": { labelParts: ["Part 5", "LLM & HCI"], match: { part: "Declarative", eng: "LLM & HCI" } }
@@ -830,7 +795,6 @@
       if (def) btn.onclick = () => toggleSubtree(k, def.labelParts, def.match);
     });
 
-    // Wire system chips
     explorerEl.querySelectorAll(".sys-chip").forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
@@ -842,9 +806,7 @@
   function setHoverBranch(branchKey) {
     explorerEl.querySelectorAll(".ptree-conn, .ptree-box").forEach(el => {
       const anc = (el.getAttribute("data-ancestors") || "").split(" ");
-      if (anc.includes(branchKey)) {
-        el.classList.add("is-hover-lit");
-      }
+      if (anc.includes(branchKey)) el.classList.add("is-hover-lit");
     });
   }
 
@@ -853,23 +815,19 @@
   }
 
   function updateTreeSelectedHighlight() {
-    const s = SYSTEMS.find(x => x.id === state.selectedId);
+    const s = BY_ID.get(state.selectedId);
     explorerEl.querySelectorAll(".sys-chip").forEach(el => {
       el.classList.toggle("active", el.getAttribute("data-sysid") === state.selectedId);
     });
     if (!s) return;
-    // Highlight the exact boxes along the selected system's path
-    const selKeys = new Set([
-      `P:${s.input}`,
-      `P:${s.input}|E:${s.engine}`,
-      `P:${s.input}|E:${s.engine}|A:${s.payload}`
-    ]);
-    if (s.isOperator) {
-      selKeys.add(`P:${s.input}|E:${s.engine}|A:${s.payload}|OP`);
-    } else {
-      selKeys.add(`P:${s.input}|E:${s.engine}|A:${s.payload}|I:${s.index}`);
-      selKeys.add(`P:${s.input}|E:${s.engine}|A:${s.payload}|I:${s.index}|F:${s.iface}`);
-      selKeys.add(`P:${s.input}|E:${s.engine}|A:${s.payload}|I:${s.index}|F:${s.iface}|R:${s.render}`);
+    const selKeys = new Set();
+    for (const mod of systemInputs(s)) {
+      selKeys.add(`P:${mod}`);
+      selKeys.add(`P:${mod}|E:${s.engine}`);
+      selKeys.add(`P:${mod}|E:${s.engine}|A:${s.payload}`);
+      selKeys.add(`P:${mod}|E:${s.engine}|A:${s.payload}|I:${s.index}`);
+      selKeys.add(`P:${mod}|E:${s.engine}|A:${s.payload}|I:${s.index}|F:${s.iface}`);
+      selKeys.add(`P:${mod}|E:${s.engine}|A:${s.payload}|I:${s.index}|F:${s.iface}|R:${s.render}`);
     }
     explorerEl.querySelectorAll(".ptree-box").forEach(el => {
       el.classList.toggle("is-selected-path", selKeys.has(el.getAttribute("data-branch-key")));
@@ -883,23 +841,31 @@
     const cx = 360, cy = 360;
     const R0 = 37, R1 = 96, R2 = 156, R5 = 232, Rlbl = 242;
 
-    const order = ["Raster", "Raster+Vector", "3D", "Declarative", "Vector"];
+    const order = ["Raster", "3D", "Declarative", "Vector"];
     const meta = {
-      Vector:          { r1: "#9ec3ee", eng: { Distributed: "#b4d2f3", CPU: "#cce1f8", GPU: "#e3effc" }, acc: "#1f4e8c", bg: "#f1f6fd" },
-      Raster:          { r1: "#e9a9c7", eng: { Distributed: "#f0bed5", CPU: "#f6d5e4", GPU: "#fce9f2" }, acc: "#8e295a", bg: "#fdf3f8" },
-      "Raster+Vector": { r1: "#9cd6d1", eng: { Distributed: "#b8e3df", CPU: "#d4f0ed" },                 acc: "#125453", bg: "#eef8f7" },
-      "3D":            { r1: "#97d9b9", eng: { Distributed: "#b0e5ca", CPU: "#cbefde", GPU: "#e5f7ee" }, acc: "#1c6b48", bg: "#f1fbf6" },
-      Declarative:     { r1: "#c1ade4", eng: { Grammars: "#d2c2ec", "LLM & HCI": "#e8dffa" },            acc: "#56368a", bg: "#f6f2fc" }
+      Vector:      { r1: "#9ec3ee", eng: { Distributed: "#b4d2f3", CPU: "#cce1f8", GPU: "#e3effc" }, acc: "#1f4e8c", bg: "#f1f6fd" },
+      Raster:      { r1: "#e9a9c7", eng: { Distributed: "#f0bed5", CPU: "#f6d5e4", GPU: "#fce9f2" }, acc: "#8e295a", bg: "#fdf3f8" },
+      "3D":        { r1: "#97d9b9", eng: { Distributed: "#b0e5ca", CPU: "#cbefde", GPU: "#e5f7ee" }, acc: "#1c6b48", bg: "#f1fbf6" },
+      Declarative: { r1: "#c1ade4", eng: { Grammars: "#d2c2ec", "LLM & HCI": "#e8dffa" },            acc: "#56368a", bg: "#f6f2fc" }
     };
 
-    const ordered = [];
-    for (const sec of order) ordered.push(...list.filter(s => s.input === sec));
-    if (!ordered.length) {
+    // Build radial placements (if filtered to Raster specifically, show joint systems under Raster)
+    const placed = [];
+    for (const sec of order) {
+      const secItems = list.filter(s => {
+        if (state.fInput === sec || (state.subtree && state.subtree.match.part === sec)) {
+          return systemInputs(s).includes(sec);
+        }
+        return s.input === sec;
+      });
+      for (const s of secItems) placed.push({ s, sec });
+    }
+    if (!placed.length) {
       explorerEl.innerHTML = `<p style="color:var(--muted);padding:20px;text-align:center">No systems match the current filters.</p>`;
       return;
     }
 
-    const n = ordered.length;
+    const n = placed.length;
     const step = 360 / n;
     const pt = (r, deg) => {
       const rad = (deg * Math.PI) / 180;
@@ -908,7 +874,6 @@
     const arcPath = (rIn, rOut, aLo, aHi) => {
       const span = aHi - aLo;
       if (span >= 359.5) {
-        // Full circle safe path
         const aMid = aLo + 180;
         const [x1, y1] = pt(rOut, aLo), [x2, y2] = pt(rOut, aMid);
         const [x3, y3] = pt(rIn, aMid), [x4, y4] = pt(rIn, aLo);
@@ -920,12 +885,12 @@
       return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOut} ${rOut} 0 ${large} 0 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rIn} ${rIn} 0 ${large} 1 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
     };
 
-    const items = ordered.map((s, i) => ({ s, ang: 90 - (i + 0.5) * step }));
+    const items = placed.map((p, i) => ({ s: p.s, sec: p.sec, ang: 90 - (i + 0.5) * step }));
     let svgParts = [];
     let svgLabels = [];
 
     for (const sec of order) {
-      const sItems = items.filter(x => x.s.input === sec);
+      const sItems = items.filter(x => x.sec === sec);
       if (!sItems.length) continue;
       const aHi = Math.max(...sItems.map(x => x.ang)) + step * 0.5;
       const aLo = Math.min(...sItems.map(x => x.ang)) - step * 0.5;
@@ -934,7 +899,7 @@
       svgParts.push(`<path class="radial-arc" data-rad-part="${sec}" d="${arcPath(R0, R1, aLo, aHi)}" fill="${m.r1}" stroke="#fff" stroke-width="1.8"/>`);
       const midS = (aLo + aHi) / 2;
       const [lx, ly] = pt(R0 + (R1 - R0) * 0.54, midS);
-      const secLbl = sec === "Declarative" ? "Decl./AI" : (sec === "Raster+Vector" ? "R+V" : sec);
+      const secLbl = sec === "Declarative" ? "Decl./AI" : sec;
       svgLabels.push(
         `<text x="${lx.toFixed(1)}" y="${(ly - 5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="${m.acc}" pointer-events="none">${secLbl}</text>` +
         `<text x="${lx.toFixed(1)}" y="${(ly + 6).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="600" fill="${m.acc}" pointer-events="none">(${sItems.length})</text>`
@@ -979,7 +944,7 @@
       const flip = norm > 90 && norm < 270;
       const rot = flip ? -(norm - 180) : -norm;
       const anchor = flip ? "end" : "start";
-      const dotFill = s.isOperator ? "#125453" : (s.render === "Server" ? "#d96236" : (s.render === "Client" ? "#ffffff" : "#6e46a6"));
+      const dotFill = s.render === "Server" ? "#d96236" : (s.render === "Client" ? "#ffffff" : "#6e46a6");
       const dotStroke = s.render === "Client" ? "#1e8a7a" : "#ffffff";
       const isAct = s.id === state.selectedId ? "active" : "";
       svgParts.push(`
@@ -997,7 +962,7 @@
         </svg>
         <div class="radial-hint">
           Click any inner wedge to filter that subtree, click the center circle to reset, or click any perimeter leaf to inspect its figure &amp; paper.
-          Rim dot: <strong style="color:#d96236">&#9679; Server</strong> &middot; <strong style="color:#1e8a7a">&#9675; Client</strong> &middot; <strong style="color:#125453">&#9679; Operator</strong> &middot; <strong style="color:#6e46a6">&#9679; Authoring</strong>.
+          Rim dot: <strong style="color:#d96236">&#9679; Server</strong> &middot; <strong style="color:#1e8a7a">&#9675; Client</strong> &middot; <strong style="color:#6e46a6">&#9679; Authoring</strong>.
         </div>
       </div>
     `;
@@ -1021,7 +986,8 @@
   // =========================================================================
   function renderTableView(list) {
     const sorted = [...list].sort((a, b) => {
-      const av = a[state.sortCol] ?? "", bv = b[state.sortCol] ?? "";
+      const av = state.sortCol === "input" ? inputLabel(a) : (a[state.sortCol] ?? "");
+      const bv = state.sortCol === "input" ? inputLabel(b) : (b[state.sortCol] ?? "");
       if (typeof av === "number" && typeof bv === "number") return (av - bv) * state.sortDir;
       return String(av).localeCompare(String(bv)) * state.sortDir;
     });
@@ -1046,7 +1012,7 @@
               <tr class="${s.id === state.selectedId ? "active" : ""}" data-sysid="${s.id}">
                 <td><span class="comm-dot comm-${s.comm}"></span> <strong>${escHtml(s.name)}</strong><br><small style="color:var(--muted)">${escHtml(s.venue)}</small></td>
                 <td>${s.year}</td>
-                <td>${escHtml(s.input)}</td>
+                <td>${escHtml(inputLabel(s))}</td>
                 <td>${escHtml(s.engine)}</td>
                 <td>${escHtml(s.dataset)}</td>
                 <td>${escHtml(s.latency)}</td>

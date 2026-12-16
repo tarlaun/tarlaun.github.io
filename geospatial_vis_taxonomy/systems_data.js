@@ -1,7 +1,7 @@
-// Curated dataset of 42 execution systems/operators + 2 joint raster-vector engines + 12 declarative/HCI/AI works (56 entries)
-// synchronized with the synthesized SIGMOD 2027 Geospatial Data Visualization tutorial taxonomy.
-// Every system links directly to its archival DOI / official documentation and displays
-// an authentic visualization figure or architecture diagram from the authors.
+// Curated dataset of 44 unique execution systems (46 placements across Vector, Raster, 3D;
+// Raptor Join and Viper appear in both Vector and Raster) + 12 declarative/HCI/AI works (56 entries).
+// Every system is explicitly classified across all 5 columns, links directly to its archival DOI
+// or official documentation, and displays an authentic figure or architecture diagram from the authors.
 
 window.TAXONOMY_SYSTEMS = [
   {
@@ -845,15 +845,13 @@ window.TAXONOMY_SYSTEMS = [
     "input": "Raster",
     "engine": "GPU",
     "payload": "Aggregates",
-    "index": "Operator",
-    "iface": "Operator",
-    "render": "Operator",
-    "isOperator": true,
-    "opDesc": "Histogram of cell values per polygon",
+    "index": "Data",
+    "iface": "Filter / query",
+    "render": "Client",
     "dataset": "Billions of raster cells × thousands of US counties",
     "latency": "Sub-second GPU zonal histogramming",
-    "mechanism": "GPU & multi-GPU parallel zonal histogram aggregation operator",
-    "summary": "Non-interactive GPU operator primitive that accelerates zonal histogramming of large geospatial rasters across thousands of vector polygons on single GPUs and GPU clusters.",
+    "mechanism": "GPU & multi-GPU parallel zonal histogram aggregation over indexed rasters & polygons",
+    "summary": "Accelerates zonal histogramming of large geospatial rasters across thousands of query polygons on single GPUs and GPU clusters using spatial data indexing and returning aggregate histograms to clients.",
     "cite": "Zhang & Wang, High-Performance Zonal Histogramming on Large-Scale Geospatial Rasters Using GPUs and GPU-Accelerated Clusters, IEEE IPDPSW 2014.",
     "doi": "10.1109/IPDPSW.2014.114",
     "paperUrl": "https://doi.org/10.1109/IPDPSW.2014.114",
@@ -925,15 +923,13 @@ window.TAXONOMY_SYSTEMS = [
     "input": "3D",
     "engine": "Distributed",
     "payload": "Aggregates",
-    "index": "Operator",
-    "iface": "Operator",
-    "render": "Operator",
-    "isOperator": true,
-    "opDesc": "Elevation estimate per track segment",
+    "index": "Data",
+    "iface": "Filter / query",
+    "render": "Client",
     "dataset": "NASA ICESat-2 ATL03 global photon clouds on AWS S3",
     "latency": "Seconds for on-demand distributed ATL06-SR segments",
     "mechanism": "Cloud-distributed C++/Lua parallel HDF5 photon-cloud elevation aggregation",
-    "summary": "Non-interactive cloud-distributed operator service for NASA ICESat-2 that reads cloud-hosted 3D photon clouds in parallel via H5Coro and computes custom ATL06-SR surface elevation aggregates per track segment on demand.",
+    "summary": "Cloud-distributed service for NASA ICESat-2 that queries CMR-indexed 3D photon clouds in parallel via H5Coro and streams custom ATL06-SR surface elevation aggregates per track segment to interactive clients.",
     "cite": "Shean et al., SlideRule: Enabling Rapid, Scalable, Open Science for the NASA ICESat-2 Mission and Beyond, JOSS 2023.",
     "doi": "10.21105/joss.04982",
     "paperUrl": "https://doi.org/10.21105/joss.04982",
@@ -1106,16 +1102,17 @@ window.TAXONOMY_SYSTEMS = [
     "year": 2021,
     "venue": "ACM SIGSPATIAL",
     "comm": "DB",
-    "input": "Raster+Vector",
+    "input": "Vector",
+    "alsoInputs": ["Raster"],
     "engine": "Distributed",
     "payload": "Aggregates",
     "index": "Data",
     "iface": "Filter / query",
-    "render": "Server",
+    "render": "Client",
     "dataset": "Up to 1 trillion raster pixels × 3M+ vector polygons",
     "latency": "10 s (PA zonal stats; up to 100x faster than GEE/rasdaman)",
     "mechanism": "Sort-merge distributed raster–vector intersection, flash-scan selection & aggregation",
-    "summary": "Joint raster–vector operator in Apache Spark (Beast) that computes a compact scan-line intersection index from polygon geometry and raster metadata to scan only overlapping raster tiles once.",
+    "summary": "Joint raster–vector engine in Apache Spark (Beast) that computes a compact scan-line intersection index from vector polygons and raster metadata to scan only overlapping raster tiles once and return polygonal aggregates.",
     "cite": "Singla et al., The Raptor Join Operator for Processing Big Raster + Vector Data, ACM SIGSPATIAL 2021.",
     "doi": "10.1145/3474717.3483971",
     "paperUrl": "https://doi.org/10.1145/3474717.3483971",
@@ -1132,7 +1129,8 @@ window.TAXONOMY_SYSTEMS = [
     "year": 2023,
     "venue": "SSTD",
     "comm": "DB",
-    "input": "Raster+Vector",
+    "input": "Vector",
+    "alsoInputs": ["Raster"],
     "engine": "CPU",
     "payload": "Aggregates",
     "index": "Both",
