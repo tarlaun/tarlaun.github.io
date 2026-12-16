@@ -1,4 +1,4 @@
-// Interactive Taxonomy Explorer, Sunburst Phylogenetic SVG, Benchmark Table & Compare Drawer
+// Interactive Taxonomy Explorer, Sunburst Phylogenetic SVG, Benchmark Table, Authentic Figures & Compare Drawer
 (function () {
   const SYSTEMS = window.TAXONOMY_SYSTEMS;
 
@@ -27,6 +27,33 @@
   const drawerEl = document.getElementById("compareDrawer");
   const compareCardsEl = document.getElementById("compareCards");
   const compareCountEl = document.getElementById("compareCount");
+
+  // Lightbox elements
+  const lbModal = document.getElementById("lightboxModal");
+  const lbTitle = document.getElementById("lightboxTitle");
+  const lbImg = document.getElementById("lightboxImg");
+  const lbCaption = document.getElementById("lightboxCaption");
+  const lbPaperLink = document.getElementById("lightboxPaperLink");
+  const lbClose = document.getElementById("lightboxClose");
+
+  function openLightbox(s) {
+    if (!s || !s.fig) return;
+    lbTitle.textContent = `${s.name} (${s.venue}, ${s.year})`;
+    lbImg.src = s.fig;
+    lbImg.alt = s.figCaption || s.name;
+    lbCaption.textContent = s.figCaption || "";
+    lbPaperLink.href = s.paperUrl || "#";
+    lbPaperLink.textContent = s.doi ? `Open Paper (DOI) ↗` : `Open Source / Paper ↗`;
+    lbModal.classList.add("open");
+  }
+
+  function closeLightbox() {
+    lbModal.classList.remove("open");
+  }
+
+  lbClose.onclick = closeLightbox;
+  lbModal.onclick = (e) => { if (e.target === lbModal) closeLightbox(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
 
   function ifaceClass(iface) {
     if (iface.startsWith("Pre")) return "if-Pre";
@@ -60,7 +87,7 @@
       if (state.fPayload && s.payload !== state.fPayload) return false;
       if (state.fIface && s.iface !== state.fIface) return false;
       if (q) {
-        const hay = `${s.name} ${s.venue} ${s.year} ${s.comm} ${s.input} ${s.engine} ${s.payload} ${s.index} ${s.iface} ${s.mechanism} ${s.summary} ${s.dataset}`.toLowerCase();
+        const hay = `${s.name} ${s.venue} ${s.year} ${s.comm} ${s.input} ${s.engine} ${s.payload} ${s.index} ${s.iface} ${s.mechanism} ${s.summary} ${s.dataset} ${s.doi || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -71,7 +98,6 @@
     state.selectedId = id;
     history.replaceState(null, "", "#" + id);
     renderDetail();
-    // Update active state cleanly without rebuilding SVG unnecessarily if possible
     explorerEl.querySelectorAll("[data-sysid]").forEach(el => {
       el.classList.toggle("active", el.getAttribute("data-sysid") === id);
     });
@@ -106,6 +132,7 @@
           <div><strong>Path:</strong> ${s.input} &rarr; ${s.engine} &rarr; ${s.payload} &rarr; ${s.index} &rarr; ${s.iface} &rarr; ${s.render}</div>
           <div><strong>Scale:</strong> ${s.dataset}</div>
           <div><strong>Speed:</strong> ${s.latency}</div>
+          <div><a href="${s.paperUrl}" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">${s.paperLabel} &nearr;</a></div>
         </div>
       `;
     }).join("");
@@ -114,10 +141,44 @@
     });
   }
 
-  // ---- Render Right Detail & Live Demo Pane ----
+  // ---- Render Right Detail, Authentic Figure & DOI Pane ----
   function renderDetail() {
     const s = SYSTEMS.find(x => x.id === state.selectedId) || SYSTEMS[0];
     const isPinned = state.pinned.includes(s.id);
+
+    const primaryBtnText = s.doi
+      ? `Open Paper (DOI) &nearr;`
+      : (s.paperUrl && s.paperUrl.includes("arxiv.org") ? `Open Paper (arXiv) &nearr;` : `Official Website / Docs &nearr;`);
+
+    const figureHtml = s.fig
+      ? `
+        <div class="figure-card">
+          <div class="figure-topbar">
+            <span class="figure-kind-tag">${s.figKind || "Author Figure"}</span>
+            <button type="button" id="btnZoomFig" class="btn-zoom-fig">Zoom Full Size &#x2922;</button>
+          </div>
+          <div class="figure-stage" id="figStage" title="Click to inspect full resolution">
+            <img src="${s.fig}" alt="${s.figCaption || s.name}" loading="eager" />
+          </div>
+          <div class="figure-caption">${s.figCaption}</div>
+        </div>
+      `
+      : `
+        <div class="figure-card">
+          <div class="figure-topbar">
+            <span class="figure-kind-tag">External Reference</span>
+          </div>
+          <div class="figure-unavailable">
+            <strong>Inspect Original Figures at Source</strong>
+            ${s.noFigReason}
+          </div>
+        </div>
+      `;
+
+    const citeLinkHtml = s.paperUrl
+      ? `<div style="margin-top:4px"><a href="${s.paperUrl}" target="_blank" rel="noopener">${s.doi ? "https://doi.org/" + s.doi : s.paperUrl} &nearr;</a></div>`
+      : "";
+
     detailEl.innerHTML = `
       <div class="detail-top">
         <div>
@@ -134,6 +195,13 @@
 
       <div class="detail-badges">${renderPills(s)}</div>
 
+      <div class="action-links">
+        <a href="${s.paperUrl}" target="_blank" rel="noopener" class="btn-link-primary">${primaryBtnText}</a>
+        ${s.projectUrl ? `<a href="${s.projectUrl}" target="_blank" rel="noopener" class="btn-link-secondary">Project / Code / Demo &nearr;</a>` : ""}
+      </div>
+
+      ${figureHtml}
+
       <div class="metrics-grid">
         <div class="metric-card">
           <div class="metric-label">Largest Dataset Evaluated</div>
@@ -149,14 +217,18 @@
         </div>
       </div>
 
-      <div id="liveDemoBox" class="demo-box"></div>
-
       <p class="paper-blurb">${s.summary}</p>
-      <div class="paper-cite"><strong>Reference:</strong> ${s.cite}</div>
+      <div class="paper-cite">
+        <strong>Reference:</strong> ${s.cite}
+        ${citeLinkHtml}
+      </div>
     `;
 
     detailEl.querySelector("#btnPin").onclick = () => togglePin(s.id);
-    window.mountSystemDemo(s, detailEl.querySelector("#liveDemoBox"));
+    if (s.fig) {
+      detailEl.querySelector("#btnZoomFig").onclick = () => openLightbox(s);
+      detailEl.querySelector("#figStage").onclick = () => openLightbox(s);
+    }
   }
 
   // ---- VIEW 1: TAXONOMY TREE VIEW ----
@@ -173,7 +245,6 @@
       const items = list.filter(s => s.input === sec.key);
       if (!items.length) continue;
 
-      // Group consecutive items with identical 5-column signature
       const groups = [];
       for (const s of items) {
         const sig = `${s.engine}|${s.payload}|${s.index}|${s.iface}|${s.render}`;
@@ -249,21 +320,17 @@
       return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${rOut} ${rOut} 0 ${large} 0 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${rIn} ${rIn} 0 ${large} 1 ${x4.toFixed(1)} ${y4.toFixed(1)} Z`;
     };
 
-    // Assign clockwise angles from 90 deg
     const items = ordered.map((s, i) => ({ s, ang: 90 - (i + 0.5) * step }));
 
     let svgParts = [];
     let svgLabels = [];
-    // Compute sector & engine spans (draw ALL paths first, then ALL labels on top!)
     for (const sec of order) {
       const sItems = items.filter(x => x.s.input === sec);
       if (!sItems.length) continue;
       const aHi = Math.max(...sItems.map(x => x.ang)) + step * 0.5;
       const aLo = Math.min(...sItems.map(x => x.ang)) - step * 0.5;
       const m = meta[sec];
-      // Outer subtle sector tint
       svgParts.push(`<path d="${arcPath(R2, R5, aLo, aHi)}" fill="${m.bg}" stroke="#fff" stroke-width="1.2"/>`);
-      // Ring 1 slice
       svgParts.push(`<path d="${arcPath(R0, R1, aLo, aHi)}" fill="${m.r1}" stroke="#fff" stroke-width="1.8"/>`);
       const midS = (aLo + aHi) / 2;
       const [lx, ly] = pt(R0 + (R1 - R0) * 0.54, midS);
@@ -273,7 +340,6 @@
         `<text x="${lx.toFixed(1)}" y="${(ly + 6).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="8.2" font-weight="600" fill="${m.acc}">(${sItems.length})</text>`
       );
 
-      // Ring 2 engine slices
       const engs = [...new Set(sItems.map(x => x.s.engine))];
       for (const eng of engs) {
         const eItems = sItems.filter(x => x.s.engine === eng);
@@ -290,7 +356,6 @@
           `<text x="${ex.toFixed(1)}" y="${(ey + 5.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="7.6" font-weight="600" fill="${m.acc}">(${eItems.length})</text>`
         );
 
-        // Branches from R2 -> R5
         for (const it of eItems) {
           const [bx0, by0] = pt(R2, midE * 0.25 + it.ang * 0.75);
           const [bm1, bm2] = pt((R2 + R5) * 0.5, it.ang);
@@ -300,13 +365,11 @@
       }
     }
 
-    // Center hub (drawn before inner-ring labels so text is NEVER occluded)
     svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${R0}" fill="#fff" stroke="#1c2833" stroke-width="1.8"/>`);
     svgParts.push(`<text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="9" font-weight="800" fill="#1c2833">Geospatial</text>`);
     svgParts.push(`<text x="${cx}" y="${cy + 7}" text-anchor="middle" font-size="9" font-weight="800" fill="#1c2833">Vis.</text>`);
     svgParts.push(...svgLabels);
 
-    // Outer perimeter dots & clickable radial labels
     for (const { s, ang } of items) {
       const [dx, dy] = pt(R5, ang);
       const [tx, ty] = pt(Rlbl, ang);
@@ -331,7 +394,7 @@
           ${svgParts.join("")}
         </svg>
         <div class="radial-hint">
-          Click any system around the perimeter to inspect its live comparable demo &amp; published benchmarks.
+          Click any system around the perimeter to inspect its authentic author figure, published benchmarks &amp; DOI link.
           Rim dot: <strong style="color:#d96236">&#9679; Server</strong> &middot; <strong style="color:#1e8a7a">&#9675; Client</strong> &middot; <strong style="color:#6e46a6">&#9679; Authoring</strong>.
         </div>
       </div>
@@ -359,9 +422,9 @@
               ${th("year", "Year")}
               ${th("input", "Input")}
               ${th("engine", "Engine")}
-              ${th("payload", "Payload")}
               ${th("dataset", "Largest Dataset")}
               ${th("latency", "Reported Speed")}
+              <th>Link</th>
             </tr>
           </thead>
           <tbody>
@@ -371,9 +434,9 @@
                 <td>${s.year}</td>
                 <td>${s.input}</td>
                 <td>${s.engine}</td>
-                <td>${s.payload}</td>
                 <td>${s.dataset}</td>
                 <td>${s.latency}</td>
+                <td><a class="table-doi-link" href="${s.paperUrl}" target="_blank" rel="noopener">${s.doi ? "DOI ↗" : (s.paperUrl.includes("arxiv") ? "arXiv ↗" : "Docs ↗")}</a></td>
               </tr>
             `).join("")}
           </tbody>
@@ -387,6 +450,9 @@
         else { state.sortCol = col; state.sortDir = col === "year" ? -1 : 1; }
         renderExplorer();
       };
+    });
+    explorerEl.querySelectorAll(".table-doi-link").forEach(a => {
+      a.onclick = (e) => e.stopPropagation();
     });
     explorerEl.querySelectorAll("tbody tr").forEach(tr => {
       tr.onclick = () => selectSystem(tr.getAttribute("data-sysid"));
@@ -429,7 +495,6 @@
   };
   document.getElementById("btnClearCompare").onclick = () => { state.pinned = []; renderDetail(); renderCompareDrawer(); };
 
-  // Initial render
   renderExplorer();
   renderDetail();
 })();

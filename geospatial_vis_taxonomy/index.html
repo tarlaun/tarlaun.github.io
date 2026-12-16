@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Geospatial Data Visualization at Scale — Interactive Taxonomy &amp; Demo Atlas</title>
+  <title>Geospatial Data Visualization at Scale — Interactive Taxonomy &amp; Paper Atlas</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
       <div class="header-title">
-        <h1>Geospatial Data Visualization at Scale: Interactive Taxonomy &amp; Demo Atlas</h1>
+        <h1>Geospatial Data Visualization at Scale: Interactive Taxonomy &amp; Paper Atlas</h1>
         <p>
           SIGMOD 2027 Survey Tutorial Companion &middot;
           <a href="https://tarlaun.github.io/" target="_blank" rel="noopener">Tarlan Bahadori</a> &amp;
           <a href="https://www.cs.ucr.edu/~eldawy/" target="_blank" rel="noopener">Ahmed Eldawy</a>
-          (UC Riverside) &middot; Click any system to inspect its exploration UI on a shared dataset &amp; published scale numbers.
+          (UC Riverside) &middot; Click any system to view authentic figures from the authors&rsquo; papers or official projects, published benchmarks, and direct DOI links.
         </p>
       </div>
       <div class="header-stats">
         <div class="stat-chip"><strong>68</strong><span>Execution Systems</span></div>
         <div class="stat-chip"><strong>11</strong><span>Declarative / HCI / AI</span></div>
-        <div class="stat-chip"><strong>4</strong><span>Communities (DB·VIS·GIS·HCI)</span></div>
-        <div class="stat-chip"><strong>1</strong><span>Shared Urban Dataset</span></div>
+        <div class="stat-chip"><strong>75</strong><span>Author Figures</span></div>
+        <div class="stat-chip"><strong>4</strong><span>Communities (DB&middot;VIS&middot;GIS&middot;HCI)</span></div>
       </div>
     </div>
   </header>
@@ -89,8 +89,8 @@
       <div id="explorerContainer"></div>
     </section>
 
-    <aside class="detail-pane" id="detailPane" aria-label="Selected system demo and benchmarks">
-      <!-- Populated dynamically by app.js + demo_engine.js -->
+    <aside class="detail-pane" id="detailPane" aria-label="Selected system figure, benchmarks, and DOI">
+      <!-- Populated dynamically by app.js -->
     </aside>
   </main>
 
@@ -104,8 +104,23 @@
     </div>
   </div>
 
+  <div id="lightboxModal" class="lightbox-modal" role="dialog" aria-modal="true" aria-label="Full-size figure viewer">
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <strong id="lightboxTitle"></strong>
+        <div class="lightbox-actions">
+          <a id="lightboxPaperLink" href="#" target="_blank" rel="noopener" class="btn-link-secondary">Open Paper &nearr;</a>
+          <button id="lightboxClose" type="button" class="lightbox-close" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="" alt="" />
+      </div>
+      <div id="lightboxCaption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
   <script src="systems_data.js"></script>
-  <script src="demo_engine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
