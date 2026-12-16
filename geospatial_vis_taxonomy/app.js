@@ -235,8 +235,8 @@
   function renderTreeView(list) {
     const sections = [
       { key: "Vector",      cls: "vec", title: "Part 2 — Vector Data", sub: "Points, trajectories, polygons & vector tiles", frontiers: [] },
-      { key: "Raster",      cls: "ras", title: "Part 3 — Raster Data", sub: "Satellite imagery, DEMs & scientific arrays", frontiers: ["Open frontier: Raster → GPU → Aggregates (GPU-native interactive raster cubes)", "Data-model narrow: Raster → Distributed / CPU → Features (derived contours only)"] },
-      { key: "3D",          cls: "d3",  title: "Part 4 — 3D Geospatial Data", sub: "LiDAR point clouds & semantic 3D city models", frontiers: ["Open frontier: 3D → Distributed / CPU → Aggregates (distributed 3D volumetric cubes)"] },
+      { key: "Raster",      cls: "ras", title: "Part 3 — Raster Data", sub: "Satellite imagery, DEMs & scientific arrays", frontiers: [] },
+      { key: "3D",          cls: "d3",  title: "Part 4 — 3D Geospatial Data", sub: "LiDAR point clouds & semantic 3D city models", frontiers: [] },
       { key: "Declarative", cls: "dec", title: "Part 5 — Declarative Languages, HCI & AI Authoring", sub: "Orthogonal specification, compilation & LLM/accessibility layer", frontiers: [] }
     ];
 
