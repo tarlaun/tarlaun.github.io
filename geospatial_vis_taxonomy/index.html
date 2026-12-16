@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geospatial Data Visualization at Scale — Interactive Taxonomy &amp; Demo Atlas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-title">
+        <h1>Geospatial Data Visualization at Scale: Interactive Taxonomy &amp; Demo Atlas</h1>
+        <p>
+          SIGMOD 2027 Survey Tutorial Companion &middot;
+          <a href="https://tarlaun.github.io/" target="_blank" rel="noopener">Tarlan Bahadori</a> &amp;
+          <a href="https://www.cs.ucr.edu/~eldawy/" target="_blank" rel="noopener">Ahmed Eldawy</a>
+          (UC Riverside) &middot; Click any system to inspect its exploration UI on a shared dataset &amp; published scale numbers.
+        </p>
+      </div>
+      <div class="header-stats">
+        <div class="stat-chip"><strong>68</strong><span>Execution Systems</span></div>
+        <div class="stat-chip"><strong>11</strong><span>Declarative / HCI / AI</span></div>
+        <div class="stat-chip"><strong>4</strong><span>Communities (DB·VIS·GIS·HCI)</span></div>
+        <div class="stat-chip"><strong>1</strong><span>Shared Urban Dataset</span></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toolbar" aria-label="Taxonomy filters and view switch">
+    <div class="toolbar-inner">
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" data-view="tree" role="tab" aria-selected="true">Taxonomy Tree</button>
+        <button class="view-tab" data-view="radial" role="tab" aria-selected="false">Sunburst Phylogenetic</button>
+        <button class="view-tab" data-view="table" role="tab" aria-selected="false">Benchmark Table</button>
+      </div>
+
+      <input id="searchInput" class="search-box" type="search" placeholder="Search system, venue, or technique..." />
+
+      <select id="filterInput" class="filter-select" aria-label="Filter by Input Modality">
+        <option value="">All Inputs</option>
+        <option value="Vector">Vector (40)</option>
+        <option value="Raster">Raster (13)</option>
+        <option value="3D">3D (15)</option>
+        <option value="Declarative">Declarative / HCI / AI (11)</option>
+      </select>
+
+      <select id="filterEngine" class="filter-select" aria-label="Filter by Execution Engine">
+        <option value="">All Engines</option>
+        <option value="Distributed">Distributed</option>
+        <option value="CPU">CPU</option>
+        <option value="GPU">GPU</option>
+      </select>
+
+      <select id="filterPayload" class="filter-select" aria-label="Filter by Served Payload">
+        <option value="">All Payloads</option>
+        <option value="Pixels">Pixels</option>
+        <option value="Aggregates">Aggregates</option>
+        <option value="Features">Features</option>
+      </select>
+
+      <select id="filterInterface" class="filter-select" aria-label="Filter by Exploration Interface">
+        <option value="">All Interfaces</option>
+        <option value="Pre-rendered tiles">Pre-rendered tiles</option>
+        <option value="Styling">Styling</option>
+        <option value="Filter / query">Filter / query</option>
+      </select>
+
+      <button id="btnReset" class="btn-reset" type="button">Reset</button>
+      <span id="matchCount" class="match-count">79 entries</span>
+    </div>
+  </nav>
+
+  <main class="workspace">
+    <section class="explorer-pane" aria-label="Taxonomy explorer">
+      <div class="col-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--eng-d)"></span>Execution Engine</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--pay-d)"></span>Served Payload</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--idx-d)"></span>Index</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--if-d)"></span>Exploration Interface</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--rnd-d)"></span>Rendering</span>
+        <span style="margin-left:auto;display:inline-flex;gap:8px;">
+          <span class="legend-item"><span class="comm-dot comm-DB"></span>DB</span>
+          <span class="legend-item"><span class="comm-dot comm-VIS"></span>VIS</span>
+          <span class="legend-item"><span class="comm-dot comm-GIS"></span>GIS</span>
+          <span class="legend-item"><span class="comm-dot comm-HCI"></span>HCI</span>
+        </span>
+      </div>
+      <div id="explorerContainer"></div>
+    </section>
+
+    <aside class="detail-pane" id="detailPane" aria-label="Selected system demo and benchmarks">
+      <!-- Populated dynamically by app.js + demo_engine.js -->
+    </aside>
+  </main>
+
+  <div id="compareDrawer" class="compare-drawer" aria-live="polite">
+    <div class="compare-inner">
+      <div class="compare-header">
+        <strong>Side-by-Side Comparison (<span id="compareCount">0</span>/3 pinned)</strong>
+        <button id="btnClearCompare" class="btn-reset" type="button">Clear</button>
+      </div>
+      <div id="compareCards" class="compare-cards"></div>
+    </div>
+  </div>
+
+  <script src="systems_data.js"></script>
+  <script src="demo_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
