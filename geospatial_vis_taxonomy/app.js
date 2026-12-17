@@ -25,33 +25,10 @@
     in:  [0.0,  7.8],
     en:  [9.2,  18.8],
     pa:  [20.2, 29.8],
-    ix:  [31.2, 37.2],
-    if_: [38.6, 49.8],
-    rn:  [51.2, 57.8],
-    sy:  [59.2, 100.0]
-  };
-
-  // Canonical ordering within each modality (mirrors build_reduced_tree.py 1-to-1)
-  const TREE_ORDER = {
-    Vector: [
-      "hadoopviz", "geosparkviz", "aidstar", "hivision",
-      "hifive", "mapthinning", "tabula", "kyrixs",
-      "cloudberry", "raptorjoin",
-      "nanocubes", "hashedcubes", "neurosketch",
-      "falcon", "rawvis", "viper", "mosaic",
-      "libkdv", "taxivis", "rainbow", "starlet", "geoserver",
-      "mapd", "immens", "rasterjoin", "maplibre"
-    ],
-    Raster: [
-      "forecache", "raptorjoin", "shahed", "gee", "nasagibs",
-      "viper", "titiler", "rasdaman",
-      "openlayers", "xarrayspatial", "zhang2014"
-    ],
-    "3D": [
-      "paraview", "tiledb", "sliderule",
-      "lidarserv", "entwine",
-      "shadowaccrual", "utk", "potree", "cesiumjs"
-    ]
+    ix:  [31.2, 38.2],
+    if_: [39.6, 51.0],
+    rn:  [52.4, 59.0],
+    sy:  [60.4, 100.0]
   };
 
   const BY_ID = new Map(SYSTEMS.map(s => [s.id, s]));
@@ -109,9 +86,14 @@
       .replace(/"/g, "&quot;");
   }
 
+  function payloadClass(pay) {
+    if (pay === "Band values") return "pay-Band";
+    return `pay-${pay}`;
+  }
+
   function ifaceClass(iface) {
-    if (iface === "Pan / zoom") return "if-Pan";
-    if (iface === "Styling") return "if-Styling";
+    if (iface === "Pan / zoom" || iface === "Overview" || iface === "View change") return "if-Pan";
+    if (iface === "Styling" || iface === "Styling or query") return "if-Styling";
     if (iface.startsWith("Filter")) return "if-Filter";
     return "part5";
   }
@@ -126,7 +108,7 @@
     }
     return `
       <span class="pill eng-${s.engine}" title="Execution Engine">${escHtml(s.engine)}</span>
-      <span class="pill pay-${s.payload}" title="Served Payload">${escHtml(s.payload)}</span>
+      <span class="pill ${payloadClass(s.payload)}" title="Served Payload">${escHtml(s.payload)}</span>
       <span class="pill idx-${s.index}" title="Index">${escHtml(s.index)}</span>
       <span class="pill ${ifaceClass(s.iface)}" title="Exploration Interface">${escHtml(s.iface)}</span>
       <span class="pill rnd-${s.render}" title="Rendering">${escHtml(s.render)}</span>
@@ -452,7 +434,7 @@
     const modalities = ["Vector", "Raster", "3D"];
     const sections = [];
     for (const mod of modalities) {
-      const canonicalRows = TREE_ORDER[mod].map(id => BY_ID.get(id)).filter(Boolean);
+      const canonicalRows = SYSTEMS.filter(s => s.input === mod);
       const rows = isolate ? canonicalRows.filter(s => matchesSystem(s, mod)) : canonicalRows;
       if (rows.length) sections.push({ mod, groups: groupIdenticalPaths(rows, mod) });
     }
@@ -565,7 +547,7 @@
 
           boxes.push({
             col: COLS.pa, yt: ytPa, yb: ybPa,
-            cls: `pay-${payVal}${paDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kPay ? " is-branch-root" : ""}${groupHasSelected(subPa) ? " is-selected-path" : ""}`,
+            cls: `${payloadClass(payVal)}${paDim ? " is-dim" : ""}${state.subtree && state.subtree.key === kPay ? " is-branch-root" : ""}${groupHasSelected(subPa) ? " is-selected-path" : ""}`,
             html: showCntPa ? `<span>${payVal}</span><span class="cnt">(${cntPa})</span>` : `<span>${payVal}</span>`,
             key: kPay,
             ancestors: [kPart, kEng, kPay],

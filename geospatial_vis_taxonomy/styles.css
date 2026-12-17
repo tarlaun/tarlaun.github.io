@@ -13,13 +13,13 @@
   /* Col 1: Execution Engine — Blue */
   --eng-d: #b9d6f2; --eng-m: #d5e7f8; --eng-l: #edf5fd; --eng-b: #82b0dc;
   /* Col 2: Served Payload — Amber */
-  --pay-d: #f5c99e; --pay-m: #fadfc2; --pay-l: #fdf1e3; --pay-b: #daa069;
+  --pay-d: #f5c99e; --pay-m: #fadfc2; --pay-l: #fdf1e3; --pay-band: #ffedd5; --pay-b: #daa069;
   /* Col 3: Index — Purple */
-  --idx-d: #d2beeb; --idx-m: #e4d7f5; --idx-l: #f3edfb; --idx-b: #a88cd0;
+  --idx-d: #d2beeb; --idx-s: #dfcef2; --idx-m: #e9ddf7; --idx-l: #f3edfb; --idx-n: #faf8fc; --idx-b: #a88cd0;
   /* Col 4: Exploration Interface — Green */
   --if-d:  #b6dfc6; --if-m:  #d4efe0; --if-l:  #ecf8f1; --if-b:  #7dba96;
   /* Col 5: Rendering — Rose */
-  --rnd-d: #f1c0cd; --rnd-l: #fae6ec; --rnd-b: #d58ea0;
+  --rnd-d: #f1c0cd; --rnd-m: #f6d9e2; --rnd-l: #faeaf0; --rnd-b: #d58ea0;
   /* Operator primitive — Teal (matches fig_proportional_tree.tex) */
   --op-fill: #d8efee; --op-rule: #82bbb6; --op-ink: #125453;
 
@@ -412,16 +412,20 @@ html, body {
 .ptree-box.pay-Pixels      { background: var(--pay-d); border-color: var(--pay-b); }
 .ptree-box.pay-Aggregates  { background: var(--pay-m); border-color: var(--pay-b); }
 .ptree-box.pay-Features    { background: var(--pay-l); border-color: var(--pay-b); }
+.ptree-box.pay-Band        { background: var(--pay-band); border-color: var(--pay-b); }
 
 .ptree-box.idx-Image       { background: var(--idx-d); border-color: var(--idx-b); }
+.ptree-box.idx-Summary     { background: var(--idx-s); border-color: var(--idx-b); }
 .ptree-box.idx-Both        { background: var(--idx-m); border-color: var(--idx-b); }
 .ptree-box.idx-Data        { background: var(--idx-l); border-color: var(--idx-b); }
+.ptree-box.idx-None        { background: var(--idx-n); border-color: #c8b9dc; color: var(--muted); }
 
 .ptree-box.if-Pan          { background: var(--if-d);  border-color: var(--if-b); }
 .ptree-box.if-Styling      { background: var(--if-m);  border-color: var(--if-b); }
 .ptree-box.if-Filter       { background: var(--if-l);  border-color: var(--if-b); }
 
 .ptree-box.rnd-Server      { background: var(--rnd-d); border-color: var(--rnd-b); }
+.ptree-box.rnd-Local       { background: var(--rnd-m); border-color: var(--rnd-b); }
 .ptree-box.rnd-Client      { background: var(--rnd-l); border-color: var(--rnd-b); }
 
 .ptree-box.op-bar {
@@ -618,13 +622,17 @@ html, body {
 .pill.pay-Pixels      { background: var(--pay-d); border-color: var(--pay-b); }
 .pill.pay-Aggregates  { background: var(--pay-m); border-color: var(--pay-b); }
 .pill.pay-Features    { background: var(--pay-l); border-color: var(--pay-b); }
+.pill.pay-Band        { background: var(--pay-band); border-color: var(--pay-b); }
 .pill.idx-Image       { background: var(--idx-d); border-color: var(--idx-b); }
+.pill.idx-Summary     { background: var(--idx-s); border-color: var(--idx-b); }
 .pill.idx-Both        { background: var(--idx-m); border-color: var(--idx-b); }
 .pill.idx-Data        { background: var(--idx-l); border-color: var(--idx-b); }
+.pill.idx-None        { background: var(--idx-n); border-color: #c8b9dc; color: var(--muted); }
 .pill.if-Pan          { background: var(--if-d);  border-color: var(--if-b); }
 .pill.if-Styling      { background: var(--if-m);  border-color: var(--if-b); }
 .pill.if-Filter       { background: var(--if-l);  border-color: var(--if-b); }
 .pill.rnd-Server      { background: var(--rnd-d); border-color: var(--rnd-b); }
+.pill.rnd-Local       { background: var(--rnd-m); border-color: var(--rnd-b); }
 .pill.rnd-Client      { background: var(--rnd-l); border-color: var(--rnd-b); }
 .pill.op-pill         { background: var(--op-fill); border-color: var(--op-rule); color: var(--op-ink); }
 .pill.part5           { background: var(--mod-dec-bg); border-color: #b49ad8; color: #3c2266; }
