@@ -33,6 +33,13 @@
 
   const BY_ID = new Map(SYSTEMS.map(s => [s.id, s]));
 
+  function countUniqueSystems(list) {
+    return new Set(list.map(s => s.name)).size;
+  }
+  const TOTAL_UNIQUE_SYSTEMS = countUniqueSystems(SYSTEMS);
+  const totalCountEl = document.getElementById("totalSystemsCount");
+  if (totalCountEl) totalCountEl.textContent = String(TOTAL_UNIQUE_SYSTEMS);
+
   function systemInputs(s) {
     return s.alsoInputs ? [s.input, ...s.alsoInputs] : [s.input];
   }
@@ -240,12 +247,13 @@
     const active = hasActiveFilterOrSubtree();
     subtreeBarEl.classList.toggle("active", active);
 
+    const uniqueCount = countUniqueSystems(filteredList);
     let crumbHtml = "";
     if (state.subtree) {
       const badges = state.subtree.labelParts
         .map(p => `<span class="crumb-badge">${escHtml(p)}</span>`)
         .join(`<span class="crumb-sep">&rsaquo;</span>`);
-      crumbHtml = `<strong>Subtree:</strong> ${badges} <span class="crumb-count">(${filteredList.length} ${filteredList.length === 1 ? "system" : "systems"})</span>`;
+      crumbHtml = `<strong>Subtree:</strong> ${badges} <span class="crumb-count">(${uniqueCount} ${uniqueCount === 1 ? "system" : "systems"})</span>`;
     } else if (active) {
       const parts = [];
       if (state.fInput) parts.push(`Input: ${state.fInput}`);
@@ -253,9 +261,9 @@
       if (state.fPayload) parts.push(`Payload: ${state.fPayload}`);
       if (state.fIface) parts.push(`Interface: ${state.fIface}`);
       if (state.search.trim()) parts.push(`"${state.search.trim()}"`);
-      crumbHtml = `<strong>Filtered:</strong> ${parts.map(p => `<span class="crumb-badge">${escHtml(p)}</span>`).join(" ")} <span class="crumb-count">(${filteredList.length} ${filteredList.length === 1 ? "system" : "systems"})</span>`;
+      crumbHtml = `<strong>Filtered:</strong> ${parts.map(p => `<span class="crumb-badge">${escHtml(p)}</span>`).join(" ")} <span class="crumb-count">(${uniqueCount} ${uniqueCount === 1 ? "system" : "systems"})</span>`;
     } else {
-      crumbHtml = `<span class="hint-txt"><strong>Entire Tree (${SYSTEMS.length} unique entries):</strong> Click any colored branch box below to highlight or isolate its subtree; click any system chip to inspect its figure &amp; paper.</span>`;
+      crumbHtml = `<span class="hint-txt"><strong>Entire Tree (${TOTAL_UNIQUE_SYSTEMS} systems):</strong> Click any colored branch box below to highlight or isolate its subtree; click any system chip to inspect its figure &amp; paper.</span>`;
     }
 
     const modeControls = state.view === "tree"
@@ -1023,7 +1031,8 @@
 
   function renderExplorer() {
     const list = getFiltered();
-    matchEl.textContent = `${list.length} of ${SYSTEMS.length} entries`;
+    const uniqueMatched = countUniqueSystems(list);
+    matchEl.textContent = `${uniqueMatched} of ${TOTAL_UNIQUE_SYSTEMS} systems`;
     renderSubtreeBar(list);
     if (state.view === "tree") renderProportionalTreeView(list);
     else if (state.view === "radial") renderRadialView(list);
