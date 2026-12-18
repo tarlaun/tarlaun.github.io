@@ -57,7 +57,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "aidstar",
-    "name": "AID* (index build)",
+    "name": "AID*",
     "year": 2022,
     "venue": "IEEE TKDE / ICDE",
     "comm": "DB",
@@ -83,7 +83,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "hivision",
-    "name": "HiVision (MPI)",
+    "name": "HiVision",
     "year": 2021,
     "venue": "Comput. Geosci.",
     "comm": "GIS",
@@ -135,7 +135,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "tabula",
-    "name": "Tabula (Spark)",
+    "name": "Tabula",
     "year": 2020,
     "venue": "ICDE",
     "comm": "DB",
@@ -239,7 +239,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "rawvis",
-    "name": "RawVis (VALINOR map panel)",
+    "name": "RawVis",
     "year": 2021,
     "venue": "SIGMOD",
     "comm": "DB",
@@ -265,7 +265,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "marviq",
-    "name": "Marviq (heatmap)",
+    "name": "Marviq",
     "year": 2020,
     "venue": "SIGMOD",
     "comm": "DB",
@@ -343,7 +343,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "taxivis",
-    "name": "TaxiVis (individual trips)",
+    "name": "TaxiVis",
     "year": 2013,
     "venue": "IEEE TVCG",
     "comm": "VIS",
@@ -369,7 +369,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "mapthinning",
-    "name": "Fusion Tables map thinning",
+    "name": "Map Thinning",
     "year": 2012,
     "venue": "SIGMOD",
     "comm": "DB",
@@ -473,7 +473,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "geoserver",
-    "name": "GeoServer (WMS)",
+    "name": "GeoServer",
     "year": 2024,
     "venue": "Open-Source GIS",
     "comm": "GIS",
@@ -499,7 +499,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "mapd",
-    "name": "HeavyAI map renderer (MapD)",
+    "name": "MapD / HeavyDB",
     "year": 2016,
     "venue": "SIGGRAPH Talks",
     "comm": "DB",
@@ -525,7 +525,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "immens",
-    "name": "imMens (Mercator heatmap)",
+    "name": "imMens",
     "year": 2013,
     "venue": "CGF (EuroVis)",
     "comm": "VIS",
@@ -551,7 +551,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "rasterjoin",
-    "name": "Urbane (Raster Join)",
+    "name": "Raster Join",
     "year": 2017,
     "venue": "PVLDB",
     "comm": "DB",
@@ -577,7 +577,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "keplergl",
-    "name": "kepler.gl (time filter)",
+    "name": "kepler.gl",
     "year": 2018,
     "venue": "Open-Source VIS/GIS",
     "comm": "VIS",
@@ -603,7 +603,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "maplibre",
-    "name": "MapLibre GL JS (vector tiles)",
+    "name": "MapLibre GL JS",
     "year": 2024,
     "venue": "Open-Source GIS",
     "comm": "GIS",
@@ -629,7 +629,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "shahed",
-    "name": "SHAHED (export)",
+    "name": "SHAHED",
     "year": 2015,
     "venue": "ICDE",
     "comm": "DB",
@@ -681,7 +681,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "nasagibs",
-    "name": "NASA GIBS (WMTS)",
+    "name": "NASA GIBS",
     "year": 2018,
     "venue": "Operational GIS",
     "comm": "GIS",
@@ -707,7 +707,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "rdpro",
-    "name": "RDPro (GeoTIFF thumbnail)",
+    "name": "RDPro",
     "year": 2024,
     "venue": "PVLDB",
     "comm": "DB",
@@ -733,7 +733,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "gee_vec",
-    "name": "Google Earth Engine (vectorize)",
+    "name": "Google Earth Engine",
     "year": 2017,
     "venue": "Remote Sens. Environ.",
     "comm": "GIS",
@@ -759,7 +759,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "titiler",
-    "name": "TiTiler (COG)",
+    "name": "TiTiler",
     "year": 2021,
     "venue": "Open-Source GIS",
     "comm": "GIS",
@@ -785,7 +785,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "rasdaman",
-    "name": "rasdaman (WMS)",
+    "name": "rasdaman",
     "year": 1998,
     "venue": "SIGMOD",
     "comm": "DB",
@@ -837,7 +837,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "postgis_contour",
-    "name": "PostGIS (ST_Contour)",
+    "name": "PostGIS Raster",
     "year": 2021,
     "venue": "Open-Source Spatial DB",
     "comm": "DB",
@@ -915,7 +915,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "openlayers",
-    "name": "OpenLayers WebGLTile (NDVI)",
+    "name": "OpenLayers WebGLTile",
     "year": 2023,
     "venue": "Open-Source WebGIS",
     "comm": "GIS",
@@ -941,7 +941,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "sliderule",
-    "name": "SlideRule Web Client (ATL06-SR)",
+    "name": "SlideRule",
     "year": 2023,
     "venue": "JOSS",
     "comm": "GIS",
@@ -993,7 +993,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "lidarview",
-    "name": "LidarView with trame",
+    "name": "LidarView",
     "year": 2024,
     "venue": "Kitware / Open-Source",
     "comm": "VIS",
@@ -1019,7 +1019,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "shadowaccrual",
-    "name": "Shadow Profiler (shadow accrual maps)",
+    "name": "Shadow Accrual Maps",
     "year": 2019,
     "venue": "IEEE TVCG",
     "comm": "VIS",
@@ -1045,7 +1045,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "utk",
-    "name": "Urban Toolkit (UTK)",
+    "name": "Urban Toolkit",
     "year": 2024,
     "venue": "IEEE TVCG",
     "comm": "VIS",
@@ -1097,7 +1097,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "cesiumjs",
-    "name": "CesiumJS (3D Tiles)",
+    "name": "CesiumJS",
     "year": 2017,
     "venue": "Open-Source 3D GIS",
     "comm": "GIS",
@@ -1227,7 +1227,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "deckgl_p5",
-    "name": "deck.gl (Geo Layers)",
+    "name": "deck.gl",
     "year": 2019,
     "venue": "Open-Source VIS/GIS",
     "comm": "VIS",
@@ -1383,7 +1383,7 @@ window.TAXONOMY_SYSTEMS = [
   },
   {
     "id": "trajvis",
-    "name": "TRCAT (Text-to-TrajVis)",
+    "name": "Text-to-TrajVis",
     "year": 2026,
     "venue": "ACL Findings",
     "comm": "HCI",
